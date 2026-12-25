@@ -25,4 +25,9 @@
 <input id="mcUrl" placeholder="Tautan lagu Spotify" aria-label="Tautan lagu"><input id="mcName" placeholder="Judul" aria-label="Judul"><input id="mcArtist" placeholder="Penyanyi" aria-label="Penyanyi">
 <div id="mcPick"></div><button id="mcAdd">Tambah lagu</button><button id="mcCancel">Batal</button><p id="mcMsg" role="status"></p></details>
 </div></div>
-<dialog id="mcDlg"></dialog></main><script src="music-data.js"></script><script src="music.js"></script></body></html>
+<details><summary>Kirim saran lagu atau pesan</summary>
+<form data-kirim="Music Corner: Saran"><p>Kiriman ini akan dibaca pemilik website. Jangan tulis data pribadi yang sensitif.</p>
+<input name="nama" maxlength="60" placeholder="Nama (boleh kosong)" aria-label="Nama">
+<input name="pesan" maxlength="1000" required placeholder="Saran lagu atau pesanmu" aria-label="Pesan">
+<button type="submit">Kirim</button><p role="status"></p></form></details>
+<dialog id="mcDlg"></dialog></main><script src="config.js"></script><script src="kirim.js"></script><script src="music-data.js"></script><script src="music.js"></script></body></html>

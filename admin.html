@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Admin | Her Little Happiness</title>
+<link rel="stylesheet" href="music.css">
+<style>
+.mc select{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:14px;border:1px solid #d9c8ef;background:#fff;color:inherit}
+article{background:#fff;border:1px solid #f0dbea;border-radius:18px;padding:12px 16px;margin:8px 0;overflow-wrap:anywhere}
+article.baru{border-color:#c9709f;background:#fde6f2}
+summary{cursor:pointer;min-height:32px}dd{margin:0 0 8px;white-space:pre-wrap}dt{font-weight:bold}
+</style></head><body><main class="mc">
+<header><h1>Ruang Admin</h1><p class="sub">Her Little Happiness ♡</p></header>
+<form id="login"><input id="email" type="email" required placeholder="Email admin" aria-label="Email" autocomplete="username">
+<input id="pass" type="password" required placeholder="Kata sandi" aria-label="Kata sandi" autocomplete="current-password">
+<button type="submit">Masuk</button></form>
+<p id="info" role="status"></p>
+<section id="dash" hidden>
+<p id="notif" class="note" hidden></p>
+<div class="chips"><button id="muat">Muat ulang</button><button id="keluar">Keluar</button></div>
+<input id="cari" type="search" placeholder="Cari isi atau nama" aria-label="Cari">
+<select id="kat" aria-label="Kategori"></select>
+<input id="tgl" type="date" aria-label="Saring tanggal">
+<div id="daftar"></div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const db = supabase.createClient(HLH_DB.url, HLH_DB.key);
+let data = [], timer;
+const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+const info = t => $('info').textContent = t;
+const hari = d => new Date(d).toLocaleDateString('en-CA');
+
+function tampil() {
+  const q = $('cari').value.toLowerCase(), k = $('kat').value, t = $('tgl').value;
+  const rows = data.filter(r => (!k || r.fitur === k) && (!t || hari(r.dibuat) === t) &&
+    [r.nama, ...Object.values(r.isi)].join(' ').toLowerCase().includes(q));
+  const box = $('daftar'), dibuka = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.id));
+  box.replaceChildren();
+  if (!rows.length) box.append(el('p', 'Belum ada kiriman yang cocok.'));
+  for (const fitur of new Set(rows.map(r => r.fitur))) {
+    const grup = rows.filter(r => r.fitur === fitur);
+    box.append(el('h2', fitur + ' (' + grup.length + ')'));
+    for (const r of grup) {
+      const a = el('article'), d = el('details'), dl = el('dl');
+      if (!r.dibaca) a.className = 'baru';
+      d.dataset.id = r.id; d.open = dibuka.has(r.id);
+      const ringkas = Object.values(r.isi).join(' · ').slice(0, 80);
+      d.append(el('summary', (r.dibaca ? '' : 'Baru: ') + (r.nama || 'Tanpa nama') + ', ' +
+        new Date(r.dibuat).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ': ' + ringkas), dl);
+      for (const [key, v] of Object.entries(r.isi)) dl.append(el('dt', key), el('dd', typeof v === 'object' ? JSON.stringify(v) : v));
+      d.ontoggle = async () => {
+        if (!d.open || r.dibaca) return;
+        const { error } = await db.from('kiriman').update({ dibaca: true }).eq('id', r.id);
+        if (!error) { r.dibaca = true; a.className = ''; hitung(); }
+      };
+      const hapus = el('button', 'Hapus');
+      hapus.onclick = async () => {
+        if (!confirm('Hapus kiriman ini? Tidak bisa dikembalikan.')) return;
+        const { data: terhapus, error } = await db.from('kiriman').delete().eq('id', r.id).select();
+        if (error || !terhapus.length) return info('Gagal menghapus.');
+        data = data.filter(x => x.id !== r.id); isiKategori(); hitung(); tampil();
+      };
+      dl.append(hapus); a.append(d); box.append(a);
+    }
+  }
+}
+function hitung() {
+  const n = data.filter(r => !r.dibaca).length;
+  $('notif').hidden = !n; $('notif').textContent = n + ' kiriman baru';
+  document.title = (n ? '(' + n + ') ' : '') + 'Admin | Her Little Happiness';
+}
+function isiKategori() {
+  const s = $('kat'), lama = s.value;
+  s.replaceChildren(new Option('Semua fitur', ''), ...[...new Set(data.map(r => r.fitur))].map(f => new Option(f)));
+  s.value = lama; if (s.selectedIndex < 0) s.value = '';
+}
+async function muat() {
+  const { data: rows, error } = await db.from('kiriman').select('*').order('dibuat', { ascending: false }).limit(1000);
+  if (error) return info('Gagal memuat data: ' + error.message);
+  info(''); data = rows; isiKategori(); hitung(); tampil();
+}
+async function masuk() {
+  const { data: ok, error } = await db.rpc('is_admin');
+  if (error || !ok) { await db.auth.signOut(); return info('Akun ini tidak punya akses admin.'); }
+  $('login').hidden = true; $('dash').hidden = false;
+  await muat(); clearInterval(timer); timer = setInterval(muat, 30000);
+}
+$('login').onsubmit = async e => {
+  e.preventDefault(); info('Memeriksa...');
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
+  if (error) return info('Email atau kata sandi salah, atau koneksi bermasalah.');
+  $('pass').value = ''; info(''); masuk();
+};
+$('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
+$('muat').onclick = muat;
+$('cari').oninput = $('kat').onchange = $('tgl').onchange = tampil;
+db.auth.getSession().then(({ data }) => data.session && masuk());
+</script></body></html>
