@@ -6,6 +6,7 @@
 <header><h1>Music Corner</h1><p class="sub">Little Happiness Music Room ♫</p>
 <p>“Sometimes, all you need is a song that understands how you feel.”</p></header>
 <p id="mcOff" class="note" hidden>Kamu sedang offline. Pemutaran Spotify membutuhkan koneksi internet.</p>
+<div class="layout"><div class="side">
 <h2>Lagi merasa apa?</h2><div id="mcMoods" class="chips"></div>
 <h2>Mood</h2><div id="mcCatA" class="chips"></div>
 <h2>Aktivitas</h2><div id="mcCatB" class="chips"></div>
@@ -13,6 +14,7 @@
 <h2>Playlist favoritku</h2><div id="mcPl" class="cards"></div><button id="mcNew">+ Buat Kategori Favorit</button>
 <h2>Lainnya</h2><div id="mcOther" class="chips"></div>
 <p id="mcWarn" class="note" role="status" hidden></p>
+</div><div class="content">
 <section id="mcNow" class="now" hidden><h2>Now Playing</h2><p id="mcNA" class="note" hidden>Lagu ini sepertinya tidak tersedia di Spotify.</p><div id="mcPlayer"></div>
 <p><small>Jika pemutar kosong atau lagu tidak tersedia, buka langsung di Spotify.</small></p><div class="chips"><button id="mcPrev">Sebelumnya</button><button id="mcNext">Berikutnya</button><a id="mcOpen" target="_blank" rel="noopener">Buka di Spotify</a></div></section>
 <div class="bar"><h2 id="mcTitle"></h2><button id="mcShuffle">Shuffle 🔀</button></div>
@@ -22,4 +24,5 @@
 <details><summary>Tambah lagu sendiri</summary><p>Tersimpan di browser ini saja. Pilih satu atau beberapa kategori.</p>
 <input id="mcUrl" placeholder="Tautan lagu Spotify" aria-label="Tautan lagu"><input id="mcName" placeholder="Judul" aria-label="Judul"><input id="mcArtist" placeholder="Penyanyi" aria-label="Penyanyi">
 <div id="mcPick"></div><button id="mcAdd">Tambah lagu</button><button id="mcCancel">Batal</button><p id="mcMsg" role="status"></p></details>
+</div></div>
 <dialog id="mcDlg"></dialog></main><script src="music-data.js"></script><script src="music.js"></script></body></html>

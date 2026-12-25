@@ -38,3 +38,22 @@ dialog button{margin:4px 4px 0 0}
 .mc .pick input{display:inline;width:auto;margin:0 6px 0 0;accent-color:#b0568a}
 .pick:has(:checked){background:#f6c4dc;border-color:#c9709f}
 .chips>strong{width:100%}
+/* responsif: HP, tablet, laptop */
+*{box-sizing:border-box}
+.mc{max-width:1180px;width:100%;padding:clamp(12px,3vw,28px)}
+.mc h1{font-size:clamp(1.9rem,6vw,3rem)}
+.side,.content{min-width:0}
+.mc button{max-width:100%;overflow-wrap:anywhere}
+.mc input{font-size:16px}
+.bar{flex-wrap:wrap}
+@media(min-width:720px){
+ #mcList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:20px}
+}
+@media(min-width:900px){
+ .layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:28px;align-items:start}
+}
+@media(max-width:480px){
+ #mcList .edit{margin-left:0}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#mcList .song{flex:1 1 calc(100% - 120px)}
