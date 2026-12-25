@@ -23,7 +23,7 @@
     return [input('judul', 'Judul Lagu (wajib)', 'Masukkan judul lagu...', 150),
       input('penyanyi', 'Nama Penyanyi (wajib)', 'Masukkan nama penyanyi...', 150),
       input('link', 'Link Lagu', 'Tempelkan link Spotify atau YouTube (opsional).', 500),
-      input('album', 'Nama Album', 'Masukkan nama album (opsional).', 150),
+      input('album', 'Ket. Tambah (+) atau Hapus (-) musik', 'Ket. Tambah (+) atau Hapus (-) musik', 150),
       pilih, input('bebas', 'Kategori bebas', 'Atau tulis kategori sendiri (opsional)', 40)];
   }
   const data = o => ({ judul: (o.judul || '').trim(), penyanyi: (o.penyanyi || '').trim(), link: (o.link || '').trim(), album: (o.album || '').trim(), kategori: rapi(o.bebas || o.preset) });
