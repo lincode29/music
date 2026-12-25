@@ -9,10 +9,28 @@
   try { kunci = localStorage.getItem('hlh_kunci') || ''; } catch {}
   function simpanKunci(k) { kunci = k; try { localStorage.setItem('hlh_kunci', k); } catch {} $('srKode').value = k; }
   async function rpc(nama, body) {
-    const { url, key } = window.HLH_DB;
-    const r = await fetch(url + '/rest/v1/rpc/' + nama, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(r.status);
-    return r.json();
+    const { url, key } = window.HLH_DB || {};
+    if (!url || !key || (url + key).includes('GANTI')) throw { kode: 'config' };
+    const stop = new AbortController(), batas = setTimeout(() => stop.abort(), 15000);
+    try {
+      const r = await fetch(url.replace(/\/+$/, '') + '/rest/v1/rpc/' + nama, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
+      if (!r.ok) {
+        const info = await r.json().catch(() => ({}));
+        console.error('Supabase', nama, r.status, info);
+        throw { kode: r.status };
+      }
+      return await r.json();
+    } finally { clearTimeout(batas); }
+  }
+  function alasan(e) {
+    const k = e?.kode;
+    if (k === 'config') return 'Website belum tersambung ke database (config.js belum diisi).';
+    if (e?.name === 'AbortError') return 'Server terlalu lama menjawab.';
+    if (e instanceof TypeError) return 'Tidak bisa menghubungi server. Cek internetmu.';
+    if (k === 401 || k === 403) return 'Akses ditolak database (kode ' + k + ').';
+    if (k === 404) return 'Fungsi penyimpanan belum ada di database (kode 404).';
+    if (k === 400) return 'Data ditolak database (kode 400). Periksa isianmu.';
+    return 'Server sedang bermasalah' + (k ? ' (kode ' + k + ')' : '') + '.';
   }
   function kolom(o) {
     const input = (k, label, ph, max) => el('input', { value: o[k] || '', placeholder: ph, maxLength: max, ariaLabel: label, oninput: e => o[k] = e.target.value });
@@ -48,17 +66,17 @@
     sibuk = true; $('srKirim').disabled = $('srForm').inert = true; status.textContent = 'Mengirim...';
     try {
       if (!await rpc('kirim_lagu', { p_token: kunci, p_batch: batch.id, p_nama: $('srNama').value, p_lagu: lagu })) throw 0;
-      draf = [{}]; batch = null; tampilDraf(); $('srForm').hidden = true; $('srLagi').hidden = false;
+      draf = [{}]; batch = null; $('srNama').value = ''; tampilDraf(); $('srForm').hidden = true; $('srLagi').hidden = false;
       status.textContent = 'Terima kasih! Saran lagu kamu berhasil dikirim. Kami akan mempertimbangkannya untuk ditambahkan ke Music Corner.';
       muat();
-    } catch { status.textContent = 'Saran belum terkirim. Cek koneksi lalu coba lagi; isianmu tetap ada.'; }
+    } catch (e) { status.textContent = 'Saran belum terkirim. ' + alasan(e) + ' Isianmu tetap ada, silakan coba lagi.'; }
     sibuk = false; $('srKirim').disabled = $('srForm').inert = false;
   }
 
   let milik = [], edit = null;
   async function muat() {
     try { milik = await rpc('lagu_saya', { p_token: kunci }); $('srInfo').textContent = milik.length ? '' : 'Belum ada saran aktif.'; tampilMilik(); }
-    catch { $('srInfo').textContent = 'Daftar saranmu belum bisa dimuat. Cek koneksi internet.'; }
+    catch (e) { $('srInfo').textContent = 'Daftar saranmu belum bisa dimuat. ' + alasan(e); }
   }
   function tampilMilik() {
     const grup = Map.groupBy ? Map.groupBy(milik, s => s.kategori || 'Tanpa kategori') :
