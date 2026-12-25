@@ -19,7 +19,7 @@
     const a = el('article'), d = el('details'), dl = el('dl');
     d.dataset.id = s.id;
     d.append(el('summary', s.judul + ' - ' + s.penyanyi + (riwayat ? ' · ' + (s.status === 'deleted' ? 'Terhapus' : 'Dipulihkan') : ' · ' + s.tahap)), dl);
-    for (const [k, v] of [['Link', s.link], ['Keterangan', s.album], ['Kategori', s.kategori], ['Pengirim', siapa(s)], ['Dikirim', waktu(s.dibuat)],
+    for (const [k, v] of [['Link', s.link], ['Album', s.album], ['Kategori', s.kategori], ['Pengirim', siapa(s)], ['Dikirim', waktu(s.dibuat)],
       ['Diubah', waktu(s.diubah)], ['Dihapus', waktu(s.dihapus)], ['Dihapus oleh', s.dihapus_oleh], ['Status', s.status], ['Status saran', s.tahap], ['ID lagu', s.id], ['ID kiriman', s.kiriman_id]]) {
       const dd = el('dd', v || '-');
       if (k === 'Link' && /^https?:\/\//i.test(v || '')) { const l = el('a', v); l.href = v; l.target = '_blank'; l.rel = 'noopener'; dd.replaceChildren(l); }
