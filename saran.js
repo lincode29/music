@@ -9,7 +9,8 @@
   try { kunci = localStorage.getItem('hlh_kunci') || ''; } catch {}
   function simpanKunci(k) { kunci = k; try { localStorage.setItem('hlh_kunci', k); } catch {} $('srKode').value = k; }
   async function rpc(nama, body) {
-    const { url, key } = window.HLH_DB;
+    const { url, key, siap } = window.HLH_DB;
+    if (siap === false) throw new Error('belum diatur');
     const r = await fetch(url + '/rest/v1/rpc/' + nama, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status);
     return r.json();
@@ -58,7 +59,7 @@
   let milik = [], edit = null;
   async function muat() {
     try { milik = await rpc('lagu_saya', { p_token: kunci }); $('srInfo').textContent = milik.length ? '' : 'Belum ada saran aktif.'; tampilMilik(); }
-    catch { $('srInfo').textContent = 'Daftar saranmu belum bisa dimuat. Cek koneksi internet.'; }
+    catch { $('srInfo').textContent = window.HLH_DB.siap === false ? 'Saran lagu belum aktif: pemilik website belum mengisi config.js.' : 'Daftar saranmu belum bisa dimuat. Cek koneksi internet.'; }
   }
   function tampilMilik() {
     const grup = Map.groupBy ? Map.groupBy(milik, s => s.kategori || 'Tanpa kategori') :
@@ -93,6 +94,6 @@
   $('srKirim').onclick = kirim;
   $('srLagi').onclick = () => { $('srForm').hidden = false; $('srLagi').hidden = true; $('srStatus').textContent = ''; };
   $('srTidak').onclick = () => $('srTanya').close();
-  $('srPakai').onclick = () => { const k = $('srKodeBaru').value.trim(); if (k.length >= 32) { simpanKunci(k); edit = null; milik = []; tampilMilik(); muat(); } };
+  $('srPakai').onclick = () => { const k = $('srKodeBaru').value.trim(); if (k.length < 32) return $('srInfo2').textContent = 'Kode tidak valid. Tempel seluruh kode dari perangkat lain.'; simpanKunci(k); $('srInfo2').textContent = 'Kode dipakai.'; edit = null; milik = []; tampilMilik(); muat(); };
   tampilDraf(); muat();
 })();

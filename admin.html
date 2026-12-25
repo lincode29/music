@@ -14,30 +14,36 @@ summary{cursor:pointer;min-height:32px}dd{margin:0 0 8px;white-space:pre-wrap}dt
 <button type="submit">Masuk</button></form>
 <p id="info" role="status"></p>
 <section id="dash" hidden>
+<p id="infoLagu" class="note" role="status" hidden></p>
 <p id="notif" class="note" hidden></p>
 <div class="chips"><button id="muat">Muat ulang</button><button id="keluar">Keluar</button></div>
-<div class="chips"><button data-tab="tabKiriman">Kiriman lain</button><button data-tab="tabAktif">Saran Lagu Aktif</button><button data-tab="tabHapus">Riwayat Penghapusan</button></div>
+<div class="chips"><button class="on" data-tab="tabKiriman">Kiriman lain</button><button data-tab="tabAktif">Saran Lagu Aktif</button><button data-tab="tabHapus">Riwayat Penghapusan</button></div>
 <div id="tabKiriman"><input id="cari" type="search" placeholder="Cari isi atau nama" aria-label="Cari">
 <select id="kat" aria-label="Kategori"></select>
 <input id="tgl" type="date" aria-label="Saring tanggal">
 <div id="daftar"></div></div>
-<div id="tabAktif" hidden><p id="baruLagu" class="note" hidden></p><input id="aCari" type="search" placeholder="Cari judul, penyanyi, pengirim" aria-label="Cari"><select id="aKat" aria-label="Kategori"></select><select id="aTahap" aria-label="Status saran"></select><div id="aDaftar"></div></div>
+<div id="tabAktif" hidden><p id="baruLagu" class="note" hidden></p><p id="jumlahLagu"></p><input id="aCari" type="search" placeholder="Cari judul, penyanyi, pengirim" aria-label="Cari"><select id="aKat" aria-label="Kategori"></select><select id="aTahap" aria-label="Status saran"></select><div id="aDaftar"></div></div>
 <div id="tabHapus" hidden><input id="hCari" type="search" placeholder="Cari judul, penyanyi, pengguna" aria-label="Cari"><input id="hTgl" type="date" aria-label="Tanggal penghapusan"><select id="hStatus" aria-label="Status"><option value="">Semua status</option><option value="deleted">Terhapus</option><option value="aktif">Sudah dipulihkan</option></select><div id="hDaftar"></div></div>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const db = supabase.createClient(HLH_DB.url, HLH_DB.key);
-let data = [], timer;
+let db, data = [], timer, sedangMasuk = false, urutan = 0;
 const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
 const info = t => $('info').textContent = t;
+const tombolMasuk = () => $('login').querySelector('button');
+if (window.supabase && window.HLH_DB?.siap !== false) db = supabase.createClient(HLH_DB.url, HLH_DB.key);
+else {
+  tombolMasuk().disabled = true;
+  info(window.supabase ? 'Supabase belum diatur: isi publishable key di config.js.' : 'Pustaka Supabase gagal dimuat. Cek internet lalu muat ulang halaman.');
+}
 const hari = d => new Date(d).toLocaleDateString('en-CA');
 
 function tampil() {
   const q = $('cari').value.toLowerCase(), k = $('kat').value, t = $('tgl').value;
   const rows = data.filter(r => (!k || r.fitur === k) && (!t || hari(r.dibuat) === t) &&
-    [r.nama, ...Object.values(r.isi)].join(' ').toLowerCase().includes(q));
+    [r.nama, ...Object.values(r.isi || {})].join(' ').toLowerCase().includes(q));
   const box = $('daftar'), dibuka = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.id));
   box.replaceChildren();
   if (!rows.length) box.append(el('p', 'Belum ada kiriman yang cocok.'));
@@ -48,10 +54,10 @@ function tampil() {
       const a = el('article'), d = el('details'), dl = el('dl');
       if (!r.dibaca) a.className = 'baru';
       d.dataset.id = r.id; d.open = dibuka.has(r.id);
-      const ringkas = Object.values(r.isi).join(' · ').slice(0, 80);
+      const ringkas = Object.values(r.isi || {}).join(' · ').slice(0, 80);
       d.append(el('summary', (r.dibaca ? '' : 'Baru: ') + (r.nama || 'Tanpa nama') + ', ' +
         new Date(r.dibuat).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + ': ' + ringkas), dl);
-      for (const [key, v] of Object.entries(r.isi)) dl.append(el('dt', key), el('dd', typeof v === 'object' ? JSON.stringify(v) : v));
+      for (const [key, v] of Object.entries(r.isi || {})) dl.append(el('dt', key), el('dd', typeof v === 'object' ? JSON.stringify(v) : v));
       d.ontoggle = async () => {
         if (!d.open || r.dibaca) return;
         const { error } = await db.from('kiriman').update({ dibaca: true }).eq('id', r.id);
@@ -60,8 +66,9 @@ function tampil() {
       const hapus = el('button', 'Hapus');
       hapus.onclick = async () => {
         if (!confirm('Hapus kiriman ini? Tidak bisa dikembalikan.')) return;
+        hapus.disabled = true;
         const { data: terhapus, error } = await db.from('kiriman').delete().eq('id', r.id).select();
-        if (error || !terhapus.length) return info('Gagal menghapus.');
+        if (error || !terhapus.length) { hapus.disabled = false; return info('Gagal menghapus.'); }
         data = data.filter(x => x.id !== r.id); isiKategori(); hitung(); tampil();
       };
       dl.append(hapus); a.append(d); box.append(a);
@@ -79,24 +86,50 @@ function isiKategori() {
   s.value = lama; if (s.selectedIndex < 0) s.value = '';
 }
 async function muat() {
+  const ke = ++urutan;
   const { data: rows, error } = await db.from('kiriman').select('*').order('dibuat', { ascending: false }).limit(1000);
+  if (ke !== urutan || $('dash').hidden) return;
   if (error) return info('Gagal memuat data: ' + error.message);
-  info(''); data = rows; isiKategori(); hitung(); tampil();
+  if ($('info').textContent.startsWith('Gagal memuat data')) info('');
+  data = rows; isiKategori(); hitung(); tampil();
+}
+function tutup(pesan) {
+  clearInterval(timer); window.hentiLagu?.(); urutan++;
+  data = []; $('daftar').replaceChildren(); $('kat').replaceChildren();
+  $('dash').hidden = true; $('login').hidden = false; tombolMasuk().disabled = false;
+  document.title = 'Admin | Her Little Happiness'; info(pesan);
 }
 async function masuk() {
+  if (sedangMasuk || !$('dash').hidden) return;
+  sedangMasuk = true; tombolMasuk().disabled = true; info('Memeriksa...');
   const { data: ok, error } = await db.rpc('is_admin');
-  if (error || !ok) { await db.auth.signOut(); return info('Akun ini tidak punya akses admin.'); }
-  $('login').hidden = true; $('dash').hidden = false;
-  await muat(); window.mulaiLagu?.(); clearInterval(timer); timer = setInterval(muat, 30000);
+  sedangMasuk = false; tombolMasuk().disabled = false;
+  // Gangguan koneksi bukan berarti bukan admin: sesi dipertahankan.
+  if (error) return info('Hak akses belum bisa diperiksa: ' + error.message + '. Cek koneksi lalu muat ulang halaman.');
+  if (!ok) { await db.auth.signOut(); return info('Akun ini tidak punya akses admin.'); }
+  info(''); $('login').hidden = true; $('dash').hidden = false;
+  window.mulaiLagu?.(); clearInterval(timer); timer = setInterval(muat, 30000); await muat();
 }
 $('login').onsubmit = async e => {
-  e.preventDefault(); info('Memeriksa...');
-  const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
-  if (error) return info('Email atau kata sandi salah, atau koneksi bermasalah.');
-  $('pass').value = ''; info(''); masuk();
+  e.preventDefault();
+  if (!db || tombolMasuk().disabled) return;
+  tombolMasuk().disabled = true; info('Memeriksa...');
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  tombolMasuk().disabled = false;
+  if (error) return info(error.status === 400 ? 'Email atau kata sandi salah, atau email belum dikonfirmasi.' : 'Tidak bisa masuk: ' + error.message);
+  $('pass').value = ''; masuk();
 };
-$('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); };
+$('keluar').onclick = async () => {
+  $('keluar').disabled = true;
+  const { error } = await db.auth.signOut({ scope: 'local' });
+  // Saat offline supabase-js tidak menghapus sesi, jadi hapus sendiri dari perangkat ini.
+  if (error) localStorage.removeItem(db.auth.storageKey);
+  location.reload();
+};
 $('muat').onclick = muat;
 $('cari').oninput = $('kat').onchange = $('tgl').onchange = tampil;
-db.auth.getSession().then(({ data }) => data.session && masuk());
+if (db) {
+  db.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT' && !$('dash').hidden) tutup('Sesi berakhir. Silakan masuk lagi.'); });
+  db.auth.getSession().then(({ data }) => data.session && masuk());
+}
 </script><script src="admin-lagu.js"></script></body></html>

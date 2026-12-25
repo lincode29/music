@@ -1,15 +1,19 @@
 (() => {
   const TAHAP = ['Baru','Dipertimbangkan','Ditambahkan','Ditolak'];
-  let lagu = [], log = [], timer;
+  let lagu = [], log = [], timer, urutan = 0;
+  const pesan = t => { $('infoLagu').textContent = t; $('infoLagu').hidden = !t; };
   const waktu = t => t ? new Date(t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
-  const siapa = s => (s.pengirim || 'Tanpa nama') + ' (ID ' + s.pemilik.slice(0, 8) + ')';
+  const siapa = s => (s.pengirim || 'Tanpa nama') + ' (ID ' + String(s.pemilik || '-').slice(0, 8) + ')';
   const cocok = (s, q) => [s.judul, s.penyanyi, siapa(s)].join(' ').toLowerCase().includes(q.toLowerCase());
   const aksi = (teks, fn) => { const b = el('button', teks); b.onclick = fn; return b; };
   async function ubah(id, nilai) {
+    pesan('Menyimpan...');
+    document.querySelectorAll('#tabAktif article button, #tabAktif article select, #tabHapus article button').forEach(x => x.disabled = true);
     const { data, error } = await db.from('saran_lagu').update(nilai).eq('id', id).select();
     const ok = !error && data.length;
-    await muatLagu();
-    info(ok ? 'Tersimpan.' : 'Perubahan gagal disimpan.');
+    // Gambar ulang dari data terakhir supaya pilihan yang gagal disimpan tidak terlihat tersimpan.
+    if (!await muatLagu()) tampilLagu();
+    pesan(ok ? 'Tersimpan.' : 'Perubahan gagal disimpan. Cek koneksi atau hak akses.');
   }
   function kartu(s, riwayat) {
     const a = el('article'), d = el('details'), dl = el('dl');
@@ -45,19 +49,30 @@
     isi($('aDaftar'), [...new Set(rows.map(kat))].flatMap(k => [el('h2', k), ...rows.filter(s => kat(s) === k).map(s => kartu(s))]));
     isi($('hDaftar'), lagu.filter(s => s.dihapus && cocok(s, $('hCari').value) && (!$('hTgl').value || hari(s.dihapus) === $('hTgl').value) && (!$('hStatus').value || s.status === $('hStatus').value))
       .sort((a, b) => b.dihapus.localeCompare(a.dihapus)).map(s => kartu(s, true)));
+    $('jumlahLagu').textContent = 'Total saran aktif: ' + aktif.length + ' (' + TAHAP.map(t => t + ' ' + aktif.filter(s => s.tahap === t).length).join(', ') + ')';
     const n = aktif.filter(s => s.tahap === 'Baru').length;
     $('baruLagu').hidden = !n; $('baruLagu').textContent = n + ' saran lagu baru';
   }
   async function muatLagu() {
+    const ke = ++urutan;
     const [a, b] = await Promise.all([db.from('saran_lagu').select('*').order('dibuat', { ascending: false }).limit(1000),
       db.from('riwayat_lagu').select('lagu_id,waktu,aksi,oleh').order('id', { ascending: false }).limit(1000)]);
-    if (a.error || b.error) return info('Gagal memuat saran lagu.');
-    lagu = a.data; log = b.data; tampilLagu();
+    if (ke !== urutan) return true; // ada permintaan yang lebih baru
+    if (a.error || b.error) { pesan('Gagal memuat saran lagu: ' + (a.error || b.error).message); return false; }
+    if ($('infoLagu').textContent.startsWith('Gagal memuat')) pesan('');
+    lagu = a.data; log = b.data; tampilLagu(); return true;
   }
-  window.mulaiLagu = () => { muatLagu(); clearInterval(timer); timer = setInterval(muatLagu, 30000); };
+  window.mulaiLagu = () => { muatLagu(); clearInterval(timer); timer = setInterval(() => {
+    if (document.activeElement?.matches('article select')) return; // jangan tutup pilihan yang sedang dibuka
+    muatLagu();
+  }, 30000); };
+  window.hentiLagu = () => { clearInterval(timer); urutan++; lagu = []; log = []; pesan(''); $('aDaftar').replaceChildren(); $('hDaftar').replaceChildren(); };
   $('aTahap').append(new Option('Semua status saran', ''), ...TAHAP.map(t => new Option(t)));
   for (const id of ['aCari','aKat','aTahap','hCari','hTgl','hStatus']) $(id).oninput = tampilLagu;
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => ['tabKiriman','tabAktif','tabHapus'].forEach(t => $(t).hidden = t !== b.dataset.tab));
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+    ['tabKiriman','tabAktif','tabHapus'].forEach(t => $(t).hidden = t !== b.dataset.tab);
+    document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  });
   $('muat').addEventListener('click', muatLagu);
   if (!$('dash').hidden) window.mulaiLagu();
 })();
