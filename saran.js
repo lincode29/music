@@ -23,10 +23,10 @@
     return [input('judul', 'Judul Lagu (wajib)', 'Masukkan judul lagu...', 150),
       input('penyanyi', 'Nama Penyanyi (wajib)', 'Masukkan nama penyanyi...', 150),
       input('link', 'Link Lagu', 'Tempelkan link Spotify atau YouTube (opsional).', 500),
-      input('album', 'Nama Album', 'Masukkan nama album (opsional).', 150),
+      iinput('keterangan', 'Ket. Tambah (+) atau Hapus (-) musik', 'Ket. Tambah (+) atau Hapus (-) musik', 150),
       pilih, input('bebas', 'Kategori bebas', 'Atau tulis kategori sendiri (opsional)', 40)];
   }
-  const data = o => ({ judul: (o.judul || '').trim(), penyanyi: (o.penyanyi || '').trim(), link: (o.link || '').trim(), album: (o.album || '').trim(), kategori: rapi(o.bebas || o.preset) });
+  const data = o => ({ judul: (o.judul || '').trim(), penyanyi: (o.penyanyi || '').trim(), link: (o.link || '').trim(), keterangan: (o.keterangan || '').trim(), kategori: rapi(o.bebas || o.preset) });
   const salah = d => !d.judul || !d.penyanyi ? 'Judul Lagu dan Nama Penyanyi wajib diisi.' :
     d.link && !/^https?:\/\/\S+$/i.test(d.link) ? 'Link lagu harus diawali http:// atau https://.' : '';
 
@@ -78,7 +78,7 @@
       return el('fieldset', {}, ...kolom(o), simpan, tombol('Batal', () => { edit = null; tampilMilik(); }), pesan);
     }
     const link = s.link ? el('a', { href: s.link, target: '_blank', rel: 'noopener', textContent: 'Buka link' }) : '';
-    return el('article', {}, el('strong', { textContent: s.judul }), el('div', { textContent: s.penyanyi + (s.album ? ' · ' + s.album : '') }), link, el('div', {},
+    return el('article', {}, el('strong', { textContent: s.judul }), el('div', { textContent: s.penyanyi + (s. ? ' · ' + s.keterangan : '') }), link, el('div', {},
       tombol('Edit', () => { const p = PRESET.includes(s.kategori); edit = { id: s.id, o: { ...s, preset: p ? s.kategori : '', bebas: p ? '' : s.kategori } }; tampilMilik(); }),
       tombol('Hapus', () => { $('srYa').onclick = () => hapus(s.id); $('srTanya').showModal(); })));
   }
