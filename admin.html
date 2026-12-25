@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Admin | Her Little Happiness</title>
-<link rel="stylesheet" href="music.css">
+<link rel="stylesheet" href="music.css"><link rel="stylesheet" href="saran.css">
 <style>
 .mc select{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:14px;border:1px solid #d9c8ef;background:#fff;color:inherit}
 article{background:#fff;border:1px solid #f0dbea;border-radius:18px;padding:12px 16px;margin:8px 0;overflow-wrap:anywhere}
@@ -16,10 +16,13 @@ summary{cursor:pointer;min-height:32px}dd{margin:0 0 8px;white-space:pre-wrap}dt
 <section id="dash" hidden>
 <p id="notif" class="note" hidden></p>
 <div class="chips"><button id="muat">Muat ulang</button><button id="keluar">Keluar</button></div>
-<input id="cari" type="search" placeholder="Cari isi atau nama" aria-label="Cari">
+<div class="chips"><button data-tab="tabKiriman">Kiriman lain</button><button data-tab="tabAktif">Saran Lagu Aktif</button><button data-tab="tabHapus">Riwayat Penghapusan</button></div>
+<div id="tabKiriman"><input id="cari" type="search" placeholder="Cari isi atau nama" aria-label="Cari">
 <select id="kat" aria-label="Kategori"></select>
 <input id="tgl" type="date" aria-label="Saring tanggal">
-<div id="daftar"></div>
+<div id="daftar"></div></div>
+<div id="tabAktif" hidden><p id="baruLagu" class="note" hidden></p><input id="aCari" type="search" placeholder="Cari judul, penyanyi, pengirim" aria-label="Cari"><select id="aKat" aria-label="Kategori"></select><select id="aTahap" aria-label="Status saran"></select><div id="aDaftar"></div></div>
+<div id="tabHapus" hidden><input id="hCari" type="search" placeholder="Cari judul, penyanyi, pengguna" aria-label="Cari"><input id="hTgl" type="date" aria-label="Tanggal penghapusan"><select id="hStatus" aria-label="Status"><option value="">Semua status</option><option value="deleted">Terhapus</option><option value="aktif">Sudah dipulihkan</option></select><div id="hDaftar"></div></div>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -84,7 +87,7 @@ async function masuk() {
   const { data: ok, error } = await db.rpc('is_admin');
   if (error || !ok) { await db.auth.signOut(); return info('Akun ini tidak punya akses admin.'); }
   $('login').hidden = true; $('dash').hidden = false;
-  await muat(); clearInterval(timer); timer = setInterval(muat, 30000);
+  await muat(); window.mulaiLagu?.(); clearInterval(timer); timer = setInterval(muat, 30000);
 }
 $('login').onsubmit = async e => {
   e.preventDefault(); info('Memeriksa...');
@@ -96,4 +99,4 @@ $('keluar').onclick = async () => { await db.auth.signOut(); location.reload(); 
 $('muat').onclick = muat;
 $('cari').oninput = $('kat').onchange = $('tgl').onchange = tampil;
 db.auth.getSession().then(({ data }) => data.session && masuk());
-</script></body></html>
+</script><script src="admin-lagu.js"></script></body></html>

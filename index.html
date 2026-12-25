@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Music Corner | Her Little Happiness</title><link rel="stylesheet" href="music.css"></head>
+<title>Music Corner | Her Little Happiness</title><link rel="stylesheet" href="music.css"><link rel="stylesheet" href="saran.css"></head>
 <body><main class="mc">
 <a id="mcHome" href="../">Kembali ke Her Little Happiness</a>
 <header><h1>Music Corner</h1><p class="sub">Little Happiness Music Room ♫</p>
@@ -25,9 +25,12 @@
 <input id="mcUrl" placeholder="Tautan lagu Spotify" aria-label="Tautan lagu"><input id="mcName" placeholder="Judul" aria-label="Judul"><input id="mcArtist" placeholder="Penyanyi" aria-label="Penyanyi">
 <div id="mcPick"></div><button id="mcAdd">Tambah lagu</button><button id="mcCancel">Batal</button><p id="mcMsg" role="status"></p></details>
 </div></div>
-<details><summary>Kirim saran lagu atau pesan</summary>
-<form data-kirim="Music Corner: Saran"><p>Kirim saran penghapusan atau tambah lagu, jangan sungkan neng. contoh saran "Stuck (LANY)</p>
-<input name="nama" maxlength="60" placeholder="Tambah/Hapus musik" aria-label="Nama">
-<input name="pesan" maxlength="1000" required placeholder="Saran lagu" aria-label="Pesan">
-<button type="submit">Kirim</button><p role="status"></p></form></details>
-<dialog id="mcDlg"></dialog></main><script src="config.js"></script><script src="kirim.js"></script><script src="music-data.js"></script><script src="music.js"></script></body></html>
+<section><h2>Saran Lagu</h2>
+<div id="srForm"><p>Saranmu dibaca pemilik website.</p><input id="srNama" maxlength="60" placeholder="Namamu (opsional)" aria-label="Nama">
+<div id="srDraf"></div><button type="button" id="srTambah">+ Tambah Lagu</button> <button type="button" id="srKirim">Kirim Saran</button></div>
+<p id="srStatus" role="status"></p><button type="button" id="srLagi" hidden>Kirim saran lagu lainnya</button>
+<h2>Saran lagumu</h2><p id="srInfo2" role="status"></p><p id="srInfo" role="status"></p><div id="srMilik"></div>
+<details><summary>Buka saranku di perangkat lain</summary><p>Simpan kode ini dan jangan dibagikan. Siapa pun yang memegangnya bisa mengubah saranmu.</p>
+<input id="srKode" readonly aria-label="Kode kamu"><input id="srKodeBaru" placeholder="Tempel kode dari perangkat lain" aria-label="Kode lain"><button type="button" id="srPakai">Pakai kode</button></details>
+<dialog id="srTanya"><p>Apakah kamu yakin ingin menghapus lagu ini dari daftar saran?</p><button type="button" id="srTidak">Batal</button><button type="button" id="srYa">Ya, Hapus</button></dialog></section>
+<dialog id="mcDlg"></dialog></main><script src="config.js"></script><script src="kirim.js"></script><script src="music-data.js"></script><script src="music.js"></script><script src="saran.js"></script></body></html>
